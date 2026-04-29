@@ -1,0 +1,23 @@
+{
+  "name": "corex",
+  "version": "1.0.0",
+  "description": "CoreX - Full-stack React + Node.js application",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix server",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "install:all": "npm install --prefix client && npm install --prefix server",
+    "backup": "node scripts/backup.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "fs-extra": "^11.3.4"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

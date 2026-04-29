@@ -1,0 +1,30 @@
+COREX - FINAL CHANGES LOG (2026-04-28)
+=========================================
+
+1. IDENTITY & SELF-AWARENESS (ChatWrapper.jsx)
+   - Restored CoreX identity prompts: AI now identifies as "CoreX by Corelink Solutions".
+   - Platform Awareness: AI is aware of the Preview Panel, Sidebar, and Model Selection.
+   - Nervous System: Re-connected 'previewErrors' state. The AI can now "feel" and fix rendering errors from the Preview Panel.
+
+2. STREAMING & VISIBILITY FIXES
+   - Fixed "Invisible Response" bug: Restored proper state-update logic in callApiStreaming.
+   - Throttled Firestore Sync: Changed database sync to a 2-second debounced timer to prevent UI lag during typing.
+   - Identity Update: Typing indicator changed from "Agent X" to "CoreX AI".
+   - Dynamic Status: Added real-time status updates (e.g., "CoreX is writing index.html...") during streaming.
+
+3. BACKEND & CONNECTION (server/index.js)
+   - Port Alignment: Verified server runs on Port 5001 (via .env).
+   - Real-time Streaming: Refactored /api/chat route to support Chunked/SSE streaming from OpenRouter.
+   - Fixed Port Mismatch: Updated frontend API_URL to match Port 5001.
+
+4. SAFETY & BACKUP SYSTEM
+   - Created 'scripts/backup.js': A timestamped snapshot system for the entire project.
+   - Integrated 'npm run backup': One command to save the entire state of client, server, and configs.
+   - Installed 'fs-extra': Added dependency to root for robust file operations.
+
+5. UI/UX STABILITY
+   - Input Auto-Focus: Re-implemented logic to keep the text cursor active by default.
+   - ReferenceError Fix: Resolved 'recommendation is not defined' crash by consolidating state scoping.
+
+=========================================
+STATUS: STABLE & BACKED UP.
