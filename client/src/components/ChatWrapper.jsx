@@ -4,7 +4,8 @@ import {
   Trash2, Copy, ChevronDown, Search, Sparkles,
   Cpu, Brain, AlertCircle, Check, Zap,
   Paperclip, Code, ArrowUp, Image as ImageIcon, Video, Layers,
-  Sparkle, Square, LogOut, X, RotateCcw
+  Sparkle, Square, LogOut, X, RotateCcw,
+  Lock, Megaphone, Star, Bell
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -21,12 +22,13 @@ import {
   BUILDER_PROMPT,
   FEATURE_PROMPTS,
   ALL_SUGGESTIONS,
-  PLACEHOLDERS
+  PLACEHOLDERS,
+  ANNOUNCEMENTS
 } from './ChatConstants';
 import ChatInput from './ChatInput';
 
 
-const API_URL = 'http://localhost:5001/api/chat';
+const API_URL = 'https://core-x-ex3x.onrender.com/api/chat';
 const MESSAGE_LIMIT = 100;
 
 
@@ -35,7 +37,25 @@ function formatTime() {
 }
 
 export default function ChatWrapper({ user }) {
-  const [activeMode, setActiveMode] = useState('builder');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [activeMode, setActiveMode] = useState(window.innerWidth < 768 ? 'corex' : 'builder');
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setActiveMode('corex');
+        setIsSidebarCollapsed(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    if (window.innerWidth < 768) {
+      setIsSidebarCollapsed(true);
+    }
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // ── BUILDER STATE ──
   const [bMessages, setBMessages] = useState([]);
@@ -74,6 +94,8 @@ export default function ChatWrapper({ user }) {
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showAnnouncements, setShowAnnouncements] = useState(true);
   const [previewErrors, setPreviewErrors] = useState(null);
 
 
@@ -91,7 +113,6 @@ export default function ChatWrapper({ user }) {
   // ── PREVIEW STATE ──
   const [showPreview, setShowPreview] = useState(false);
   const [extractedCode, setExtractedCode] = useState({});
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(62); // percentage
   const [isResizing, setIsResizing] = useState(false);
 
@@ -292,9 +313,9 @@ export default function ChatWrapper({ user }) {
     return () => clearTimeout(timer);
   }, [messages, activeMode]);
 
-    // ALL_SUGGESTIONS imported from ChatConstants
+  // ALL_SUGGESTIONS imported from ChatConstants
 
-    // PLACEHOLDERS imported from ChatConstants
+  // PLACEHOLDERS imported from ChatConstants
 
   const textareaRef = useRef(null);
 
@@ -338,7 +359,7 @@ export default function ChatWrapper({ user }) {
     }
   }, [messages, loading]);
 
-    // dropdown outside click logic moved to ChatInput
+  // dropdown outside click logic moved to ChatInput
 
 
   const showToast = (msg) => {
@@ -476,49 +497,49 @@ export default function ChatWrapper({ user }) {
           try {
             const data = JSON.parse(trimmed.replace('data: ', ''));
             const delta = data.choices[0]?.delta?.content || "";
-              if (delta) {
-                if (!hasStarted) {
-                  const assistantMsg = { role: 'assistant', content: '', time: formatTime() };
-                  if (activeMode === 'builder') {
-                    setBMessages(prev => [...prev, assistantMsg]);
-                  } else {
-                    setCMessages(prev => [...prev, assistantMsg]);
-                  }
-                  hasStarted = true;
-                }
-                fullText += delta;
-
-                // Dynamic Status Detection
-                const fileHeaderMatch = fullText.match(/(?:\/\/|#|<!--)\s*FILE:\s*([a-zA-Z0-9\._\-\/]+)(?:[^\n]*)$/im);
-                if (fileHeaderMatch) {
-                  setLoadingStatus(`CoreX is writing ${fileHeaderMatch[1]}...`);
-                } else if (fullText.length > 500 && !fullText.includes('// FILE:')) {
-                  setLoadingStatus('Finalizing response...');
-                }
-
-                const updater = prev => {
-                  const newMsgs = [...prev];
-                  const lastIdx = newMsgs.length - 1;
-                  if (lastIdx >= 0 && newMsgs[lastIdx].role === 'assistant') {
-                    newMsgs[lastIdx].content = fullText;
-                  }
-                  return newMsgs;
-                };
-
+            if (delta) {
+              if (!hasStarted) {
+                const assistantMsg = { role: 'assistant', content: '', time: formatTime() };
                 if (activeMode === 'builder') {
-                  setBMessages(updater);
+                  setBMessages(prev => [...prev, assistantMsg]);
                 } else {
-                  setCMessages(updater);
+                  setCMessages(prev => [...prev, assistantMsg]);
                 }
+                hasStarted = true;
               }
-            } catch (e) {
-              console.error('[CoreX] Chunk parse error:', trimmed, e);
+              fullText += delta;
+
+              // Dynamic Status Detection
+              const fileHeaderMatch = fullText.match(/(?:\/\/|#|<!--)\s*FILE:\s*([a-zA-Z0-9\._\-\/]+)(?:[^\n]*)$/im);
+              if (fileHeaderMatch) {
+                setLoadingStatus(`CoreX is writing ${fileHeaderMatch[1]}...`);
+              } else if (fullText.length > 500 && !fullText.includes('// FILE:')) {
+                setLoadingStatus('Finalizing response...');
+              }
+
+              const updater = prev => {
+                const newMsgs = [...prev];
+                const lastIdx = newMsgs.length - 1;
+                if (lastIdx >= 0 && newMsgs[lastIdx].role === 'assistant') {
+                  newMsgs[lastIdx].content = fullText;
+                }
+                return newMsgs;
+              };
+
+              if (activeMode === 'builder') {
+                setBMessages(updater);
+              } else {
+                setCMessages(updater);
+              }
             }
+          } catch (e) {
+            console.error('[CoreX] Chunk parse error:', trimmed, e);
           }
         }
-        console.log('[CoreX] Stream finished successfully');
-        return fullText;
-      };
+      }
+      console.log('[CoreX] Stream finished successfully');
+      return fullText;
+    };
 
     // 3-tier fallback chain
     const FALLBACK_CHAIN = [
@@ -603,16 +624,38 @@ export default function ChatWrapper({ user }) {
 
   return (
     <div className={`cw ${isSidebarCollapsed ? 'sidebar-hidden' : ''}`}>
+      {!isSidebarCollapsed && isMobile && (
+        <div
+          className="cw-backdrop"
+          onClick={() => setIsSidebarCollapsed(true)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 400
+          }}
+        />
+      )}
       {/* ── SIDEBAR ── */}
       <aside className={`cw-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
-        <div className="cw-sidebar-head">
+        <div className="cw-sidebar-head" style={isMobile ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : {}}>
           <div className="cw-logo">
             <div className="cw-logo-icon"><Zap size={18} /></div>
             <span className="cw-logo-text">Corex</span>
           </div>
-          <button className="cw-new-btn" onClick={clearChat}>
-            <Plus size={16} /> New Chat
-          </button>
+          {isMobile && (
+            <button
+              onClick={() => setIsSidebarCollapsed(true)}
+              style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px' }}
+            >
+              <X size={18} />
+            </button>
+          )}
+          {!isMobile && (
+            <button className="cw-new-btn" onClick={clearChat}>
+              <Plus size={16} /> New Chat
+            </button>
+          )}
         </div>
 
         {/* History */}
@@ -638,21 +681,98 @@ export default function ChatWrapper({ user }) {
           )}
         </div>
 
-        <div className="cw-sidebar-foot">
-          <div className="cw-avatar cw-avatar-user">
-            {user?.photoURL ? (
-              <img src={user.photoURL} alt={user.displayName} />
-            ) : (
-              <User size={14} />
+        {/* Action Buttons (What's New Icon) */}
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid var(--cw-border)' }}>
+          <button
+            onClick={() => setShowAnnouncements(true)}
+            style={{
+              width: '100%',
+              padding: '10px 16px',
+              borderRadius: '999px',
+              background: '#27272a',
+              color: '#fff',
+              border: '1px solid #3f3f46',
+              fontWeight: '600',
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              cursor: 'pointer'
+            }}
+          >
+            <Megaphone size={14} />
+            What's New
+          </button>
+        </div>
+
+
+        <div className="cw-sidebar-foot" style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'var(--cw-surface)', borderTop: '1px solid var(--cw-border)' }}>
+          <div className="cw-user-profile-row" style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+            <div className="cw-avatar cw-avatar-user">
+              {user?.photoURL ? (
+                <img src={user.photoURL} alt={user.displayName} />
+              ) : (
+                <User size={14} />
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="cw-sidebar-foot-name" style={{ fontWeight: '600', fontSize: '14px', color: '#fff' }}>{user?.displayName || user?.email?.split('@')[0] || 'Developer'}</span>
+                {user?.isPro ? (
+                  <span style={{ fontSize: '10px', background: 'var(--cw-amber)', color: '#000', padding: '1px 4px', borderRadius: '4px', fontWeight: '800' }}>PRO</span>
+                ) : (
+                  <button onClick={() => setShowUpgradeModal(true)} style={{ fontSize: '10px', background: '#27272a', color: '#a1a1aa', padding: '1px 4px', borderRadius: '4px', fontWeight: '600', border: '1px solid #3f3f46', cursor: 'pointer' }}>FREE</button>
+                )}
+              </div>
+              <span style={{ fontSize: '11px', color: 'var(--cw-text-dim)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              className="cw-new-btn"
+              onClick={logout}
+              style={{
+                color: '#ef4444',
+                borderColor: 'rgba(239, 68, 68, 0.2)',
+                background: 'rgba(239, 68, 68, 0.05)',
+                flex: 1,
+                justifyContent: 'center',
+                padding: '8px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '13px'
+              }}
+              title="Logout"
+            >
+              <LogOut size={14} style={{ flexShrink: 0 }} />
+              <span style={{ lineHeight: '1' }}>Logout</span>
+            </button>
+            {!user?.isPro && (
+              <button
+                className="cw-new-btn"
+                onClick={() => setShowUpgradeModal(true)}
+                style={{
+                  color: '#fff',
+                  background: 'var(--cw-surface-2)',
+                  borderColor: 'var(--cw-border)',
+                  flex: 1.5,
+                  justifyContent: 'center',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  fontWeight: '600'
+                }}
+              >
+                <Star size={14} color="#8b5cf6" fill="#8b5cf6" />
+                <span>Go Pro</span>
+              </button>
             )}
           </div>
-          <div className="cw-sidebar-foot-info">
-            <span className="cw-sidebar-foot-name">{user?.displayName || 'Developer'}</span>
-            <span className="cw-sidebar-foot-email">{user?.email}</span>
-          </div>
-          <button className="cw-icon-btn" title="Logout" onClick={logout}>
-            <LogOut size={14} />
-          </button>
         </div>
       </aside>
 
@@ -672,24 +792,40 @@ export default function ChatWrapper({ user }) {
                 <Layers size={18} />
               </button>
             </div>
-            <div className="cw-mode-switch-wrapper">
-              <div className={`cw-mode-switch ${activeMode}`}>
-                <div className="cw-mode-slider" />
-                <button
-                  className={`cw-mode-btn ${activeMode === 'builder' ? 'active' : ''}`}
-                  onClick={() => setActiveMode('builder')}
-                >
-                  Builder Mode
-                </button>
-                <button
-                  className={`cw-mode-btn ${activeMode === 'corex' ? 'active' : ''}`}
-                  onClick={() => setActiveMode('corex')}
-                >
-                  CoreX
-                </button>
+            {!isMobile && (
+              <div className="cw-mode-switch-wrapper">
+                <div className={`cw-mode-switch ${activeMode}`}>
+                  <div className="cw-mode-slider" />
+                  <button
+                    className={`cw-mode-btn ${activeMode === 'builder' ? 'active' : ''}`}
+                    onClick={() => setActiveMode('builder')}
+                  >
+                    Builder Mode
+                  </button>
+                  <button
+                    className={`cw-mode-btn ${activeMode === 'corex' ? 'active' : ''}`}
+                    onClick={() => setActiveMode('corex')}
+                  >
+                    CoreX
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+            {isMobile && (
+              <div style={{ flex: 1, textAlign: 'center', fontWeight: '600', color: '#a1a1aa' }}>
+                CoreX
+              </div>
+            )}
             <div className="cw-header-right">
+              {isMobile && (
+                <button
+                  className="cw-sidebar-toggle-btn"
+                  onClick={clearChat}
+                  title="New Chat"
+                >
+                  <Plus size={18} />
+                </button>
+              )}
               {activeMode === 'builder' && (
                 <button
                   className={`cw-preview-toggle ${showPreview ? 'active' : ''}`}
@@ -831,6 +967,8 @@ export default function ChatWrapper({ user }) {
             loading={loading}
             stopResponse={stopResponse}
             sendMessage={sendMessage}
+            user={user}
+            onShowUpgrade={() => setShowUpgradeModal(true)}
           />
 
         </div>
@@ -852,6 +990,152 @@ export default function ChatWrapper({ user }) {
           </>
         )}
       </main>
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div
+          className="cw-modal-overlay"
+          onClick={() => setShowUpgradeModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: '20px'
+          }}
+        >
+          <div
+            className="cw-modal-content"
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#141414',
+              border: '1px solid #27272a',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '440px',
+              padding: '32px',
+              textAlign: 'center',
+              position: 'relative'
+            }}
+          >
+            <button
+              onClick={() => setShowUpgradeModal(false)}
+              style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: '#71717a', cursor: 'pointer' }}
+            >
+              <X size={20} />
+            </button>
+
+            <div style={{ width: '64px', height: '64px', background: 'rgba(139, 92, 246, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
+              <Star size={32} color="#8b5cf6" fill="#8b5cf6" />
+            </div>
+
+            <h2 style={{ fontSize: '24px', fontWeight: '700', color: '#fff', marginBottom: '12px' }}>Upgrade to Corex Pro</h2>
+            <p style={{ color: '#a1a1aa', fontSize: '15px', lineHeight: '1.6', marginBottom: '24px' }}>
+              Unlock premium models like <strong>Claude 3.5 Sonnet</strong> and <strong>GPT-4o</strong>, get priority access during peak times, and unlimited Builder Mode projects.
+            </p>
+
+            <button
+              className="cw-submit-btn"
+              style={{
+                width: '100%',
+                padding: '14px',
+                background: '#8b5cf6',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '8px',
+                fontWeight: '600',
+                fontSize: '16px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              Get Pro for $20/mo
+              <Zap size={18} fill="currentColor" />
+            </button>
+
+            <p style={{ marginTop: '16px', fontSize: '12px', color: '#52525b' }}>
+              Cancel anytime. Secure payment via Stripe.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Announcements Modal */}
+      {showAnnouncements && (
+        <div
+          className="cw-modal-overlay"
+          onClick={() => setShowAnnouncements(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: '20px'
+          }}
+        >
+          <div
+            className="cw-modal-content"
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#141414',
+              border: '1px solid #27272a',
+              borderRadius: '20px',
+              width: '100%',
+              maxWidth: '500px',
+              maxHeight: '80vh',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              position: 'relative'
+            }}
+          >
+            <div style={{ padding: '24px', borderBottom: '1px solid #27272a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ padding: '8px', background: 'rgba(139, 92, 246, 0.1)', borderRadius: '10px' }}>
+                  <Megaphone size={20} color="#8b5cf6" />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#fff' }}>What's New</h2>
+                  <p style={{ fontSize: '12px', color: '#71717a' }}>Latest updates and feature releases</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowAnnouncements(false)}
+                style={{ background: '#27272a', border: 'none', color: '#a1a1aa', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {ANNOUNCEMENTS.map(ann => (
+                <div key={ann.id} style={{ padding: '16px', background: '#18181b', borderRadius: '12px', border: '1px solid #27272a' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                    <div style={{ padding: '6px', background: 'rgba(139, 92, 246, 0.1)', borderRadius: '8px' }}>
+                      <ann.icon size={16} color="#8b5cf6" />
+                    </div>
+                    <span style={{ fontSize: '15px', fontWeight: '600', color: '#fff' }}>{ann.title}</span>
+                  </div>
+                  <p style={{ fontSize: '13px', color: '#a1a1aa', lineHeight: '1.6' }}>{ann.description}</p>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ padding: '16px 24px', background: '#1c1c1f', borderTop: '1px solid #27272a', textAlign: 'center' }}>
+              <p style={{ fontSize: '11px', color: '#52525b' }}>Stay tuned for more updates coming soon!</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && <div className="cw-toast">{toast}</div>}
     </div>

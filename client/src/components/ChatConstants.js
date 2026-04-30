@@ -1,12 +1,12 @@
-import { MessageSquare, Code, Image as ImageIcon, Video, Layers } from 'lucide-react';
+import { MessageSquare, Code, Image as ImageIcon, Video, Layers, Sparkles, Zap } from 'lucide-react';
 
 export const FEATURED_MODELS = [
-  { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4 31B', provider: 'Google', dot: '#22c55e', caps: ['conversational', 'code'] },
-  { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B', provider: 'Meta', dot: '#3b82f6', caps: ['conversational', 'code'] },
-  { id: 'google/gemini-2.0-flash-lite-preview-02-05:free', name: 'Gemini 2.0 Flash', provider: 'Google', dot: '#f59e0b', caps: ['conversational', 'code', 'image'] },
-  { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI', dot: '#8b5cf6', caps: ['conversational', 'code'] },
-  { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'Anthropic', dot: '#ef4444', caps: ['conversational', 'code', 'image', 'video', 'extra'] },
-  { id: 'qwen/qwen3-coder:free', name: 'Qwen 3 Coder', provider: 'Alibaba', dot: '#06b6d4', caps: ['conversational', 'code'] },
+  { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4 31B', provider: 'Google', dot: '#22c55e', caps: ['conversational', 'code'], isFree: true },
+  { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B', provider: 'Meta', dot: '#3b82f6', caps: ['conversational', 'code'], isFree: true },
+  { id: 'google/gemini-2.0-flash-lite-preview-02-05:free', name: 'Gemini 2.0 Flash', provider: 'Google', dot: '#f59e0b', caps: ['conversational', 'code', 'image'], isFree: true },
+  { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI', dot: '#8b5cf6', caps: ['conversational', 'code'], isPro: true },
+  { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'Anthropic', dot: '#ef4444', caps: ['conversational', 'code', 'image', 'video', 'extra'], isPro: true },
+  { id: 'qwen/qwen3-coder:free', name: 'Qwen 3 Coder', provider: 'Alibaba', dot: '#06b6d4', caps: ['conversational', 'code'], isFree: true },
 ];
 
 export const FEATURES = [
@@ -75,6 +75,30 @@ export const ALL_SUGGESTIONS = [
   "Build a visual task management system",
   "Design a custom newsletter platform",
   "Create a subscription management dashboard"
+];
+
+export const ANNOUNCEMENTS = [
+  {
+    id: '1',
+    title: 'v2.0 Launched!',
+    description: 'Introducing Builder Mode with real-time preview and multi-file editing.',
+    date: '2026-04-30',
+    icon: Sparkles
+  },
+  {
+    id: '2',
+    title: 'New Models Added',
+    description: 'Llama 3.3 and Claude 3.5 Sonnet are now available for all Pro users.',
+    date: '2026-04-28',
+    icon: Zap
+  },
+  {
+    id: '3',
+    title: 'Enhanced Image Gen',
+    description: 'Our creative engine now supports high-fidelity 4K image generation.',
+    date: '2026-04-25',
+    icon: ImageIcon
+  }
 ];
 
 export const PLACEHOLDERS = [

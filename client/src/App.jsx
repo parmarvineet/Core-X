@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import ChatWrapper from './components/ChatWrapper'
 import AuthPage from './components/AuthPage'
-import { auth } from './firebase'
+import { auth, db } from './firebase'
 import { onAuthStateChanged } from 'firebase/auth'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import './App.css'
 
 function App() {
@@ -16,8 +17,29 @@ function App() {
       return;
     }
     try {
-      const unsubscribe = onAuthStateChanged(auth, (user) => {
-        setUser(user);
+      const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
+        if (authUser) {
+          // Fetch or create user profile in Firestore
+          const userDocRef = doc(db, 'users', authUser.uid);
+          const userDoc = await getDoc(userDocRef);
+          
+          if (userDoc.exists()) {
+            setUser({ ...authUser, ...userDoc.data() });
+          } else {
+            const newUser = {
+              uid: authUser.uid,
+              email: authUser.email,
+              displayName: authUser.displayName,
+              photoURL: authUser.photoURL,
+              isPro: false,
+              createdAt: new Date().toISOString()
+            };
+            await setDoc(userDocRef, newUser);
+            setUser({ ...authUser, ...newUser });
+          }
+        } else {
+          setUser(null);
+        }
         setInitializing(false);
       });
       return unsubscribe;

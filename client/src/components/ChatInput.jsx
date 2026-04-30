@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   AlertCircle, Paperclip, X, Sparkle, Square, ArrowUp,
   Code, MessageSquare, Image as ImageIcon, Video, Layers,
-  Search, ChevronDown, Check, Sparkles
+  Search, ChevronDown, Check, Sparkles, Lock
 } from 'lucide-react';
 import { FEATURES, PLACEHOLDERS, ALL_SUGGESTIONS, FEATURED_MODELS } from './ChatConstants';
 
@@ -24,7 +24,9 @@ export default function ChatInput({
   handleFileSelect,
   loading,
   stopResponse,
-  sendMessage
+  sendMessage,
+  user,
+  onShowUpgrade
 }) {
   // ── LOCAL INPUT STATE ──
   const [bInput, setBInput] = useState('');
@@ -32,6 +34,13 @@ export default function ChatInput({
   const input = activeMode === 'builder' ? bInput : cInput;
   const setInput = activeMode === 'builder' ? setBInput : setCInput;
   const [recommendation, setRecommendation] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Recommendation logic
   useEffect(() => {
@@ -117,7 +126,14 @@ export default function ChatInput({
     if (hasInteracted) return;
 
     let timer;
-    const currentFullText = PLACEHOLDERS[suggestionIndex];
+    const coreXPlaceholders = [
+      "Write an email...",
+      "Generate Image...",
+      "Generate Video...",
+      "200+ AI Models available..."
+    ];
+    const currentList = activeMode === 'corex' ? coreXPlaceholders : PLACEHOLDERS;
+    const currentFullText = currentList[suggestionIndex % currentList.length] || '';
 
     if (isDeleting) {
       timer = setTimeout(() => {
@@ -133,21 +149,24 @@ export default function ChatInput({
       timer = setTimeout(() => setIsDeleting(true), 2000);
     } else if (isDeleting && placeholder === '') {
       setIsDeleting(false);
-      setSuggestionIndex((prev) => (prev + 1) % PLACEHOLDERS.length);
+      setSuggestionIndex((prev) => (prev + 1) % currentList.length);
     }
 
     return () => clearTimeout(timer);
-  }, [placeholder, isDeleting, suggestionIndex, hasInteracted]);
+  }, [placeholder, isDeleting, suggestionIndex, hasInteracted, activeMode]);
 
   // close dropdown on outside click
   useEffect(() => {
-    if (!dropdownOpen) return;
+    if (!dropdownOpen && !featureDropdownOpen) return;
     const handler = (e) => {
-      if (!e.target.closest('.cw-dropdown-wrap')) setDropdownOpen(false);
+      if (!e.target.closest('.cw-dropdown-wrap')) {
+        setDropdownOpen(false);
+        setFeatureDropdownOpen(false);
+      }
     };
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, [dropdownOpen]);
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [dropdownOpen, featureDropdownOpen]);
 
   const isStatic = placeholder === PLACEHOLDERS[suggestionIndex] || placeholder === '';
   const displayedPlaceholder = hasInteracted ? "Start Building" : `${placeholder}${(!isStatic || showCursor) ? '|' : ''}`;
@@ -182,7 +201,7 @@ export default function ChatInput({
             ))}
           </div>
         )}
-        <div className="cw-input-top-row">
+        <div className="cw-input-top-row" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div className="cw-input-sparkle-container">
             <svg width="0" height="0" style={{ position: 'absolute' }}>
               <linearGradient id="sparkle-builder" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -211,6 +230,17 @@ export default function ChatInput({
             onFocus={() => setHasInteracted(true)}
             rows={1}
           />
+          {isMobile && (
+            <button
+              className={`cw-send-btn-new ${loading ? 'loading' : ''}`}
+              onClick={loading ? stopResponse : onSend}
+              disabled={!loading && !input.trim()}
+              title={loading ? "Stop generation" : "Send message"}
+
+            >
+              {loading ? <Square size={16} fill="currentColor" /> : <ArrowUp size={18} />}
+            </button>
+          )}
         </div>
 
         {recommendation && recommendation.id !== model.id && (
@@ -226,7 +256,8 @@ export default function ChatInput({
         )}
 
         <div className="cw-input-bottom-row">
-          <div className="cw-input-actions-left">
+          {!isMobile && (
+            <div className="cw-input-actions-left">
             <button className="cw-action-chip" title="Attach" onClick={() => fileInputRef.current?.click()}>
               <Paperclip size={16} />
             </button>
@@ -241,7 +272,8 @@ export default function ChatInput({
             <div className="cw-dropdown-wrap">
               <button className="cw-action-chip cw-model-select" onClick={() => setDropdownOpen(!dropdownOpen)}>
                 <span className="cw-dot" style={{ background: model.dot }} />
-                <span className="cw-model-name-text">{model.name}</span>
+                {!isMobile && <span className="cw-model-name-text">{model.name}</span>}
+                {isMobile && <span className="cw-model-name-text" style={{ maxWidth: '60px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{model.name.split(' ')[0]}</span>}
                 <div className="cw-model-caps">
                   {model.caps.includes('code') && <Code size={16} />}
                   {model.caps.includes('conversational') && <MessageSquare size={16} />}
@@ -280,16 +312,31 @@ export default function ChatInput({
                         return matchesSearch && matchesFilter;
                       })
                       .map((m) => (
-                        <button key={m.id} className="cw-dropdown-item" onClick={() => { setModel(m); setDropdownOpen(false); setModelSearch(''); }}>
+                        <button 
+                          key={m.id} 
+                          className={`cw-dropdown-item ${m.isPro && !user?.isPro ? 'locked' : ''}`} 
+                          onClick={() => { 
+                            if (m.isPro && !user?.isPro) {
+                              onShowUpgrade();
+                            } else {
+                              setModel(m); 
+                              setDropdownOpen(false); 
+                              setModelSearch(''); 
+                            }
+                          }}
+                        >
                           <span className="cw-dot" style={{ background: m.dot }} />
                           <div className="cw-dropdown-item-info">
                             <div className="cw-dropdown-item-row">
-                              <span className="cw-dropdown-item-name">{m.name}</span>
+                              <span className="cw-dropdown-item-name">
+                                {m.name}
+                                {m.isPro && <Lock size={12} style={{ marginLeft: '6px', color: '#f59e0b' }} />}
+                              </span>
                               <div className="cw-dropdown-item-tags">
-                                {m.isFree ? (
-                                  <span className="cw-tag cw-tag-free">Free</span>
-                                ) : (
+                                {m.isPro ? (
                                   <span className="cw-tag cw-tag-pro">Pro</span>
+                                ) : (
+                                  <span className="cw-tag cw-tag-free">Free</span>
                                 )}
                               </div>
                             </div>
@@ -305,7 +352,7 @@ export default function ChatInput({
 
             <div className="cw-dropdown-wrap">
               <button className="cw-action-chip" onClick={() => setFeatureDropdownOpen(!featureDropdownOpen)}>
-                {React.createElement(activeFeature.icon, { size: 16 })} {activeFeature.name} <ChevronDown size={14} />
+                {React.createElement(activeFeature.icon, { size: 16 })} {!isMobile && ` ${activeFeature.name}`} <ChevronDown size={14} />
               </button>
               {featureDropdownOpen && (
                 <div className="cw-dropdown" style={{ bottom: 'calc(100% + 8px)', top: 'auto', minWidth: '180px' }}>
@@ -333,17 +380,145 @@ export default function ChatInput({
               )}
             </div>
           </div>
+          )}
 
-          <button
-            className={`cw-send-btn-new ${loading ? 'loading' : ''}`}
-            onClick={loading ? stopResponse : onSend}
-            disabled={!loading && !input.trim()}
-            title={loading ? "Stop generation" : "Send message"}
-          >
-            {loading ? <Square size={16} fill="currentColor" /> : <ArrowUp size={18} />}
-          </button>
+          {!isMobile && (
+            <button
+              className={`cw-send-btn-new ${loading ? 'loading' : ''}`}
+              onClick={loading ? stopResponse : onSend}
+              disabled={!loading && !input.trim()}
+              title={loading ? "Stop generation" : "Send message"}
+            >
+              {loading ? <Square size={16} fill="currentColor" /> : <ArrowUp size={18} />}
+            </button>
+          )}
         </div>
       </div>
+
+      {isMobile && (
+        <div className="cw-mobile-selector-row" style={{ display: 'flex', gap: '8px', padding: '10px 14px', justifyContent: 'center', background: 'var(--cw-surface)', border: '1px solid var(--cw-border)', borderRadius: '12px', flexWrap: 'wrap', marginTop: '10px' }}>
+            <button className="cw-action-chip" title="Attach" onClick={() => fileInputRef.current?.click()}>
+              <Paperclip size={16} />
+            </button>
+            <input
+              type="file"
+              multiple
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              onChange={handleFileSelect}
+            />
+
+            <div className="cw-dropdown-wrap">
+              <button className="cw-action-chip cw-model-select" onClick={() => setDropdownOpen(!dropdownOpen)}>
+                <span className="cw-dot" style={{ background: model.dot }} />
+                {!isMobile && <span className="cw-model-name-text">{model.name}</span>}
+                {isMobile && <span className="cw-model-name-text" style={{ maxWidth: '60px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{model.name.split(' ')[0]}</span>}
+                <div className="cw-model-caps">
+                  {model.caps.includes('code') && <Code size={16} />}
+                  {model.caps.includes('conversational') && <MessageSquare size={16} />}
+                  {model.caps.includes('image') && <ImageIcon size={16} />}
+                  {model.caps.includes('video') && <Video size={16} />}
+                  {model.caps.includes('extra') && <Layers size={16} />}
+                </div>
+                <ChevronDown size={16} />
+              </button>
+              {dropdownOpen && (
+                <div className="cw-dropdown" style={{ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: '300px' }}>
+                  <div className="cw-dropdown-search-wrap">
+                    <Search size={14} />
+                    <input
+                      type="text"
+                      placeholder="Search models..."
+                      className="cw-dropdown-search"
+                      value={modelSearch}
+                      onChange={(e) => setModelSearch(e.target.value)}
+                      autoFocus
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </div>
+                  <div className="cw-dropdown-filters">
+                    <button className={`cw-filter-tab ${modelFilter === 'all' ? 'active' : ''}`} onClick={(e) => { e.stopPropagation(); setModelFilter('all'); }}>All</button>
+                    <button className={`cw-filter-tab ${modelFilter === 'free' ? 'active' : ''}`} onClick={(e) => { e.stopPropagation(); setModelFilter('free'); }}>Free</button>
+                    <button className={`cw-filter-tab ${modelFilter === 'pro' ? 'active' : ''}`} onClick={(e) => { e.stopPropagation(); setModelFilter('pro'); }}>Pro</button>
+                  </div>
+                  <div className="cw-dropdown-scroll">
+                    {allModels
+                      .filter(m => {
+                        const matchesSearch = m.name.toLowerCase().includes(modelSearch.toLowerCase()) ||
+                          m.id.toLowerCase().includes(modelSearch.toLowerCase()) ||
+                          m.provider.toLowerCase().includes(modelSearch.toLowerCase());
+                        const matchesFilter = modelFilter === 'all' || (modelFilter === 'free' && m.isFree) || (modelFilter === 'pro' && !m.isFree);
+                        return matchesSearch && matchesFilter;
+                      })
+                      .map((m) => (
+                        <button 
+                          key={m.id} 
+                          className={`cw-dropdown-item ${m.isPro && !user?.isPro ? 'locked' : ''}`} 
+                          onClick={() => { 
+                            if (m.isPro && !user?.isPro) {
+                              onShowUpgrade();
+                            } else {
+                              setModel(m); 
+                              setDropdownOpen(false); 
+                              setModelSearch(''); 
+                            }
+                          }}
+                        >
+                          <span className="cw-dot" style={{ background: m.dot }} />
+                          <div className="cw-dropdown-item-info">
+                            <div className="cw-dropdown-item-row">
+                              <span className="cw-dropdown-item-name">
+                                {m.name}
+                                {m.isPro && <Lock size={12} style={{ marginLeft: '6px', color: '#f59e0b' }} />}
+                              </span>
+                              <div className="cw-dropdown-item-tags">
+                                {m.isPro ? (
+                                  <span className="cw-tag cw-tag-pro">Pro</span>
+                                ) : (
+                                  <span className="cw-tag cw-tag-free">Free</span>
+                                )}
+                              </div>
+                            </div>
+                            <span className="cw-dropdown-item-provider">{m.provider}</span>
+                          </div>
+                          {m.id === model.id && <Check size={14} style={{ color: '#22c55e' }} />}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="cw-dropdown-wrap">
+              <button className="cw-action-chip" onClick={() => setFeatureDropdownOpen(!featureDropdownOpen)}>
+                {React.createElement(activeFeature.icon, { size: 16 })} {!isMobile && ` ${activeFeature.name}`} <ChevronDown size={14} />
+              </button>
+              {featureDropdownOpen && (
+                <div className="cw-dropdown" style={{ bottom: 'calc(100% + 8px)', top: 'auto', minWidth: '180px' }}>
+                  {FEATURES
+                    .filter(f => activeMode !== 'builder' || (f.id === 'code' || f.id === 'conversational'))
+                    .map((f) => {
+                      const Icon = f.icon;
+                      return (
+                        <button
+                          key={f.id}
+                          className="cw-dropdown-item feature-item"
+                          onClick={() => { setActiveFeature(f); setFeatureDropdownOpen(false); }}
+                        >
+                          <Icon size={14} />
+                          <div className="cw-dropdown-item-info">
+                            <span className="cw-dropdown-item-name">{f.name}</span>
+                            <span className="cw-dropdown-item-desc">{f.desc}</span>
+                          </div>
+                          {f.id === activeFeature.id && <Check size={14} style={{ color: '#22c55e' }} />}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+        </div>
+      )}
 
       {activeFeature.id !== 'code' && !model.caps.includes(activeFeature.id) && (
         <div className="cw-capability-warning">
@@ -352,17 +527,19 @@ export default function ChatInput({
         </div>
       )}
 
-      <div className="cw-bottom-suggestions">
-        {randomSuggestions.map((suggestion, idx) => (
-          <button
-            key={idx}
-            className="cw-suggest-chip-new"
-            onClick={() => useSuggestion(suggestion)}
-          >
-            {suggestion.length > 25 ? suggestion.substring(0, 22) + '...' : suggestion}
-          </button>
-        ))}
-      </div>
+      {!isMobile && (
+        <div className="cw-bottom-suggestions">
+          {randomSuggestions.map((suggestion, idx) => (
+            <button
+              key={idx}
+              className="cw-suggest-chip-new"
+              onClick={() => useSuggestion(suggestion)}
+            >
+              {suggestion.length > 25 ? suggestion.substring(0, 22) + '...' : suggestion}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

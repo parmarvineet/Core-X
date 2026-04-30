@@ -46,9 +46,8 @@
 .auth-card {
   width: 100%;
   max-width: 500px;
-  background: rgba(24, 24, 27, 0.8);
-  backdrop-filter: blur(20px);
-  border: 2px solid rgba(255, 255, 255, 0.08);
+  background: #141414;
+  border: 1px solid var(--cw-border, #27272a);
   border-radius: 24px;
   padding: 12px 40px;
   position: relative;
@@ -284,4 +283,68 @@
   gap: 8px;
   color: #3f3f46;
   font-size: 12px;
+
+}
+
+/* Animations */
+@keyframes auth-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  display: inline-block;
+  animation: auth-spin 1s linear infinite;
+}
+
+/* Password Validation UI */
+.password-metrics {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.strength-meter {
+  height: 4px;
+  width: 100%;
+  background: #27272a;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 4px;
+}
+
+.strength-bar {
+  height: 100%;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.requirements-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.requirement-item {
+  border: 2px solid #27272a;
+  padding: 4px;
+  border-radius: 4px;
+  background-color: #18181b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52525b;
+  transition: color 0.2s;
+}
+
+.requirement-item.met {
+  color: #4ade80;
+}
+
+.requirement-item svg {
+  flex-shrink: 0;
 }
